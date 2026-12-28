@@ -1,7 +1,7 @@
 //1. express 서버 설정
 const express = require('express'); //express 기본 라우팅
 const app = express(); //express 객체 생성
-const port= 9070; //backend 기본 포트번호 설정
+const port= 3306; //backend 기본 포트번호 설정
 const bcrypt = require('bcrypt'); //해시암호화
 const jwt = require('jsonwebtoken'); //인증시 토큰 생성을 위한 패키지
 const SECRET_KEY = 'text'; //jwt 서명시 사용할 초기값(비밀키)
