@@ -19,7 +19,7 @@ const connection = mysql.createConnection({
   host:'database',
   user:'root',
   password:'1234',
-  database:'green'
+  database:'database'
 });
 
 //4. 데이터 베이스 접속 오류시/접속 성공시 메세지 띄우기
