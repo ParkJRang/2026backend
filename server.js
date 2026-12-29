@@ -1,3 +1,4 @@
+require('dotenv').config();
 //1. express 서버 설정
 const express = require('express'); //express 기본 라우팅
 const app = express(); //express 객체 생성
@@ -16,10 +17,10 @@ app.use(express.json());
 //3. mysql 데이터 정보
 const mysql = require('mysql'); //sql변수 생성
 const connection = mysql.createConnection({
-  host:'green',
-  user:'root',
-  password:'1234',
-  database:'green'
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME
 });
 
 //4. 데이터 베이스 접속 오류시/접속 성공시 메세지 띄우기
@@ -186,7 +187,7 @@ app.get('/noodle/:num', (req, res)=>{
       }
       //조회할 데이터가 하나도 없는 경우
       if(result.length==0){
-        res.status(400).json({error:'조회할 자료가 존재하지 않습니다.'});
+        res.status(404).json({error:'조회할 자료가 존재하지 않습니다.'});
         return;
       }
       //자료 존재하고, 쿼리문이 정상 입력된 경우
@@ -305,7 +306,7 @@ app.post('/noodle', (req, res)=>{
   connection.query('insert into noodle (name, company, kind, price, e_date) values (?, ?, ?, ?, ?)', [name, company, kind, price, e_date], (err, result)=>{
     if(err){
       console.log('DB입력 실패 : ', err);
-      res.status(500),json({error:'상품 등록 실패'});
+      res.status(500).json({error:'상품 등록 실패'});
       return;
     }
     res.json({success:true, insertId:result.insertId});
