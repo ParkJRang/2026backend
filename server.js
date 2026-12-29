@@ -1,3 +1,4 @@
+require('dotenv').config();
 //1. express 서버 설정
 const express = require('express'); //express 기본 라우팅
 const app = express(); //express 객체 생성
@@ -16,10 +17,10 @@ app.use(express.json());
 //3. mysql 데이터 정보
 const mysql = require('mysql'); //sql변수 생성
 const connection = mysql.createConnection({
-  host: 'green',
-  user: 'root',
-  password: '1234',
-  database: 'green'
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME
 });
 
 //4. 데이터 베이스 접속 오류시/접속 성공시 메세지 띄우기
