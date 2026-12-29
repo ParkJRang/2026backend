@@ -16,10 +16,10 @@ app.use(express.json());
 //3. mysql 데이터 정보
 const mysql = require('mysql'); //sql변수 생성
 const connection = mysql.createConnection({
-  host:'database',
+  host:'localhost',
   user:'root',
-  password:'1234',
-  database:'database'
+  password:'',
+  database:'green'
 });
 
 //4. 데이터 베이스 접속 오류시/접속 성공시 메세지 띄우기
@@ -72,7 +72,7 @@ app.get('/goods/:g_code', (req, res)=>{
       }
       //데이터 조회 결과 데이터값이 하나도 없다면
       if(result.length==0){
-        res.status(400).json({error:'해당 자료가 존재하지 않습니다.'});
+        res.status(404).json({error:'해당 자료가 존재하지 않습니다.'});
         return;
       }
       //자료가 존재하는 경우
@@ -110,7 +110,7 @@ app.get('/bookstore/:code', (req, res)=>{
       }
       //데이터 조회 결과 데이터값이 하나도 없는 경우
       if(result.length==0){
-        res.status(400).json({error:'해당 자료가 존재하지 않습니다'});
+        res.status(404).json({error:'해당 자료가 존재하지 않습니다'});
         return;
       }
       //자료가 존재하는 경우
@@ -170,6 +170,31 @@ app.get('/noodle', (req, res)=>{
     res.json(results); //book_store의 json데이터 출력
   });
 });
+
+//Update, noodle/:num에 불러올 데이터 조회하기
+app.get('/noodle/:num', (req, res)=>{
+  //num값 저장
+  const num = req.params.num;
+
+  //쿼리문으로 num값에 해당하는 데이터 조회
+  connection.query(
+    `select * from noodle where num=?` , [num], (err, result)=>{
+      if(err){
+        console.log('조회 오류', err);
+        res.status(500).json({err:'상품 조회 실패'});
+        return;
+      }
+      //조회할 데이터가 하나도 없는 경우
+      if(result.length==0){
+        res.status(400).json({error:'조회할 자료가 존재하지 않습니다.'});
+        return;
+      }
+      //자료 존재하고, 쿼리문이 정상 입력된 경우
+      res.json(result[0]);
+      console.log(result[0]);
+    }
+  )
+})
 
 //question 데이터 조회하기(QuestionList)
 app.get('/api2/question', (req, res)=>{
@@ -267,9 +292,34 @@ app.post('/fruits', (req, res)=>{
   })
 })
 
+//noodle 상품 등록하기
+app.post('/noodle', (req, res)=>{
+  const{name, company, kind, price, e_date} = req.body;
+
+  //데이터 유효성검사
+  if(!name||!company||!kind||!price||!e_date){
+    return res.status(400).json({error:'필수 항목이 누락되었습니다. 다시 확인해주세요.'});
+  }
+
+  //유효성 검사 통과시 쿼리문을 통해 상품 등록
+  connection.query('insert into noodle (name, company, kind, price, e_date) values (?, ?, ?, ?, ?)', [name, company, kind, price, e_date], (err, result)=>{
+    if(err){
+      console.log('DB입력 실패 : ', err);
+      res.status(500),json({error:'상품 등록 실패'});
+      return;
+    }
+    res.json({success:true, insertId:result.insertId});
+  })
+})
+
 //join 회원정보 등록
 app.post('/join', async(req, res)=>{
   const {username, password} = req.body;
+
+  //유효성 검사
+  if(!username || !password){
+    return res.status(400).json({error: '모든 필수 항목을 입력해 주세요.'});
+  }
 
   const hash = await bcrypt.hash(password, 10);//패스워드 hash 암호화시켜서 저장
 
@@ -313,7 +363,7 @@ app.post('/join2', async(req, res)=>{
     console.log('비밀번호 해시 오류 : ', err);
     return res.status(500).json({error:'서버 오류가 발생하였습니다.'});
   }
-
+  return;
 })
 
 //login 입력정보 처리
@@ -445,6 +495,19 @@ app.delete('/fruits/:num', (req, res)=>{
   })
 })
 
+//noodle 상품 삭제 - 삭제는 상품코드(num)기준으로 삭제
+app.delete('/noodle/:num', (req, res)=>{
+  const num = req.params.num;
+  connection.query(`delete from noodle where num=?`, [num], (err, result)=>{
+    if(err){
+      console.log('삭제 오류 : ', err);
+      res.status(500).json({error : '상품 삭제 실패'});
+      return;
+    }
+    res.json({success:true});
+  })
+})
+
 
 //4)PUT 수정하기 UPDATE
 //app.put
@@ -452,6 +515,11 @@ app.delete('/fruits/:num', (req, res)=>{
 app.put('/goods/:g_code', (req, res)=>{
   const g_code = req.params.g_code; //url주소 뒤에 붙는 파라미터값으로 가져오기
   const {g_name, g_cost} = req.body; //프론트엔드에서 넘겨받은 값
+
+  //유효성검사
+  if(!g_name||!g_cost){
+    return res.status(400).json({error:'필수 항목이 누락되었습니다. 다시 확인 하세요.'});
+  }
 
   //update쿼리문으로 데이터 수정하기
   connection.query('update goods set g_name=?, g_cost=? where g_code=?', [g_name, g_cost, g_code], (err, result)=>{
@@ -504,6 +572,25 @@ app.put(`/fruits/:num`, (req, res)=>{
       return;
     }
     //성공시
+    res.json({success:true});
+  })
+})
+
+//noodle 수정하기
+app.put(`/noodle/:num`, (req, res)=>{
+  const num = req.params.num;
+  const {name, company, kind, price, e_date} = req.body;
+
+  if(!name||!company||!kind||!price||!e_date){
+    return res.status(400).json({error:'필수 항목이 누락되었습니다. 다시 확인해주세요.'});
+  }
+  //유효성검사 완료시, update 쿼리문을 통해 데이터 수정
+  connection.query('update noodle set name=?, company=?, kind=?, price=?, e_date=? where num=?', [name, company, kind, price, e_date, num], (err, result)=>{
+    if(err){
+      console.log('수정 오류 : ', err);
+      res.status(500).json({error:'상품 수정 실패'});
+      return;
+    }
     res.json({success:true});
   })
 })
